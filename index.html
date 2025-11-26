@@ -2,70 +2,144 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>185點餐</title>
+
 <style>
     body {
         background: #fff4f7;
         font-family: "Comic Sans MS", "Microsoft JhengHei";
-        padding: 20px;
+        margin: 0;
+        padding: 15px;
     }
+
     h1 {
         text-align: center;
         color: #ff6fa8;
+        margin-bottom: 20px;
+        font-size: 28px;
     }
+
+    /* 基礎卡片 */
     .cute-box {
-        background: #fff;
+        background: #ffffff;
         border-radius: 16px;
-        padding: 20px;
-        margin-bottom: 25px;
-        box-shadow: 0 4px 8px rgba(255,160,180,0.3);
+        padding: 18px;
+        margin-bottom: 22px;
+        box-shadow: 0 4px 10px rgba(255,160,180,0.25);
     }
+
+    label {
+        font-size: 18px;
+    }
+
+    input[type="text"] {
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid #ffb3c6;
+        width: 100%;
+        font-size: 18px;
+    }
+
+    /* 類別標題 */
     .category-title {
-        font-size: 20px;
+        font-size: 22px;
+        font-weight: bold;
         color: #ff6fa8;
-        margin-top: 10px;
+        margin-bottom: 12px;
+        text-align: center;
     }
+
+    /* 餐點項目卡片 */
+    .item-card {
+        background: #ffe7ef;
+        border-radius: 14px;
+        padding: 12px;
+        margin-bottom: 12px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .item-name {
+        font-size: 18px;
+        font-weight: bold;
+    }
+
+    .item-price {
+        font-size: 18px;
+        color: #ff6fa1;
+    }
+
+    /* 飲料選項區 */
     .drink-options {
-        margin-left: 25px;
-        padding: 8px;
-        background: #ffeef7;
+        margin-top: 12px;
+        background: #fff5fa;
         border-radius: 12px;
+        padding: 10px;
         display: none;
+        font-size: 16px;
     }
-    button {
+
+    select {
+        padding: 8px;
+        border: 1px solid #ffb3c6;
+        border-radius: 8px;
+        margin-top: 5px;
+        width: 100%;
+        font-size: 16px;
+    }
+
+    /* 大按鈕 */
+    .btn {
         background: #ff8fb3;
         border: none;
-        border-radius: 12px;
-        padding: 12px 20px;
-        font-size: 18px;
+        border-radius: 16px;
+        padding: 14px;
+        font-size: 20px;
         color: white;
         cursor: pointer;
         width: 100%;
         margin-top: 15px;
+        box-shadow: 0 4px 10px rgba(255,140,160,0.3);
     }
-    button:hover {
+
+    .btn:hover {
         background: #ff6fa1;
     }
-</style>
-</head>
 
+    /* 結果框 */
+    #result {
+        font-size: 18px;
+        white-space: pre-line;
+    }
+</style>
+
+</head>
 <body>
+
 <h1>🍱 185點餐</h1>
 
 <div class="cute-box">
-    <label>你的名字：</label><br>
-    <input id="customerName" type="text" style="padding:10px;border-radius:10px;border:1px solid #ffb3c6;width:100%;">
+    <label>你的名字：</label>
+    <input id="customerName" type="text">
 </div>
 
 <div id="menuContainer"></div>
 
-<button onclick="checkout()">✔ 送出訂單</button>
-<button onclick="downloadAll()">⬇ 下載所有訂單（CSV）</button>
+<button class="btn" onclick="checkout()">✔ 送出訂單</button>
+<button class="btn" onclick="downloadAll()">⬇ 下載所有訂單（CSV）</button>
 
 <div id="result" class="cute-box"></div>
 
 <script>
-// 🔗 替換成你的 Google Apps Script URL
+// Google Apps Script URL
 const GAS_URL = "https://script.google.com/macros/s/AKfycbyQVhYOI_ZYsFFZj6P84-M3Dv4yRJw3CFUbj9JLPAxKQL34lQKvCCp2Pb0pfKQn05M0YA/exec";
 
 // 菜單資料
@@ -83,7 +157,6 @@ const menu = {
         { name: "脆皮香嫩腿丁", price: 75 },
         { name: "脆皮雞排", price: 85 }
     ],
-
     "50嵐飲料": [
         { name: "奶茶", price: 40 },
         { name: "綠奶茶", price: 40 },
@@ -97,14 +170,14 @@ const menu = {
     ]
 };
 
-// 動態產生菜單
+// 建立菜單
 const container = document.getElementById("menuContainer");
 
 for (let category in menu) {
     const box = document.createElement("div");
     box.className = "cute-box";
 
-    let title = document.createElement("div");
+    const title = document.createElement("div");
     title.className = "category-title";
     title.innerText = category;
     box.appendChild(title);
@@ -112,61 +185,67 @@ for (let category in menu) {
     menu[category].forEach((item, index) => {
         const id = `${category}-${index}`;
 
-        const div = document.createElement("div");
-        div.innerHTML = `
-            <label>
-                <input type="checkbox" id="${id}" value="${item.price}"
-                       data-name="${item.name}" data-category="${category}">
-                ${item.name} - $${item.price}
-            </label>
+        const card = document.createElement("div");
+        card.className = "item-card";
+
+        card.innerHTML = `
+            <div class="item-header">
+                <label>
+                    <input type="checkbox" id="${id}" value="${item.price}"
+                           data-name="${item.name}" data-category="${category}">
+                    <span class="item-name">${item.name}</span>
+                </label>
+                <span class="item-price">$${item.price}</span>
+            </div>
         `;
 
-        // 飲料才有甜度/冰塊
+        // 飲料選項
         if (category === "50嵐飲料") {
             const opt = document.createElement("div");
             opt.className = "drink-options";
             opt.id = `${id}-options`;
 
             opt.innerHTML = `
-                <strong>甜度：</strong>
-                <select class="sugar">
-                    <option>無糖</option>
-                    <option>微糖</option>
-                    <option>半糖</option>
-                    <option>少糖</option>
-                    <option>全糖</option>
-                </select>
-                <br>
-                <strong>冰塊：</strong>
-                <select class="ice">
-                    <option>去冰</option>
-                    <option>微冰</option>
-                    <option>少冰</option>
-                    <option>正常冰</option>
-                </select>
+                <div><strong>甜度：</strong>
+                    <select class="sugar">
+                        <option>無糖</option>
+                        <option>微糖</option>
+                        <option>半糖</option>
+                        <option>少糖</option>
+                        <option>全糖</option>
+                    </select>
+                </div>
+
+                <div style="margin-top:10px;"><strong>冰塊：</strong>
+                    <select class="ice">
+                        <option>去冰</option>
+                        <option>微冰</option>
+                        <option>少冰</option>
+                        <option>正常冰</option>
+                    </select>
+                </div>
             `;
+            card.appendChild(opt);
 
-            div.appendChild(opt);
-
-            div.querySelector("input").addEventListener("change", function () {
+            card.querySelector("input").addEventListener("change", function () {
                 opt.style.display = this.checked ? "block" : "none";
             });
         }
 
-        box.appendChild(div);
+        box.appendChild(card);
     });
 
     container.appendChild(box);
 }
 
-// 送出訂單
+
+// 🚀 送出訂單
 async function checkout() {
     const name = document.getElementById("customerName").value.trim();
     if (!name) return alert("請輸入名字！");
 
     const checkedItems = document.querySelectorAll("input[type='checkbox']:checked");
-
-    if (checkedItems.length === 0) return alert("你還沒有點餐！");
+    if (!checkedItems.length) return alert("你還沒有點餐！");
 
     let items = [];
     let total = 0;
@@ -174,7 +253,7 @@ async function checkout() {
     checkedItems.forEach(i => {
         let item = {
             name: i.dataset.name,
-            price: Number(i.value)
+            price: Number(i.value),
         };
 
         if (i.dataset.category === "50嵐飲料") {
@@ -187,7 +266,6 @@ async function checkout() {
         items.push(item);
     });
 
-    // 傳送到 Google Sheet
     const payload = { name, items, total };
 
     let res = await fetch(GAS_URL, {
@@ -199,37 +277,30 @@ async function checkout() {
     let json = await res.json();
     if (json.status === "success") {
         document.getElementById("result").innerText =
-            `送出成功！\n姓名：${name}\n總金額：${total} 元`;
+            `🍱 送出成功！\n姓名：${name}\n總金額：${total} 元`;
     }
 }
 
-// 下載所有訂單 (CSV)
+
+// ⬇ 下載所有訂單 CSV
 async function downloadAll() {
     let res = await fetch(GAS_URL);
     let data = await res.json();
 
-    if (!data.length) {
-        alert("目前沒有訂單資料！");
-        return;
-    }
+    if (!data.length) return alert("目前沒有訂單資料！");
 
-    // 產生 CSV
     const headers = Object.keys(data[0]).join(",");
     const rows = data.map(row =>
         Object.values(row).map(v => `"${v}"`).join(",")
     );
-
     const csv = [headers, ...rows].join("\n");
 
-    // 下載 CSV
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-
     const a = document.createElement("a");
     a.href = url;
     a.download = "orders.csv";
     a.click();
-
     URL.revokeObjectURL(url);
 }
 </script>
