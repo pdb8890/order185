@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<title>185點餐</title>
+<style>
+    body {
+        background: #fff4f7;
+        font-family: "Comic Sans MS", "Microsoft JhengHei";
+        padding: 20px;
+    }
+    h1 {
+        text-align: center;
+        color: #ff6fa8;
+    }
+    .cute-box {
+        background: #fff;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 25px;
+        box-shadow: 0 4px 8px rgba(255,160,180,0.3);
+    }
+    .category-title {
+        font-size: 20px;
+        color: #ff6fa8;
+        margin-top: 10px;
+    }
+    .drink-options {
+        margin-left: 25px;
+        padding: 8px;
+        background: #ffeef7;
+        border-radius: 12px;
+        display: none;
+    }
+    button {
+        background: #ff8fb3;
+        border: none;
+        border-radius: 12px;
+        padding: 12px 20px;
+        font-size: 18px;
+        color: white;
+        cursor: pointer;
+        width: 100%;
+        margin-top: 15px;
+    }
+    button:hover {
+        background: #ff6fa1;
+    }
+</style>
+</head>
+
+<body>
+<h1>🍱 185點餐</h1>
+
+<div class="cute-box">
+    <label>你的名字：</label><br>
+    <input id="customerName" type="text" style="padding:10px;border-radius:10px;border:1px solid #ffb3c6;width:100%;">
+</div>
+
+<div id="menuContainer"></div>
+
+<button onclick="checkout()">✔ 送出訂單</button>
+<button onclick="downloadAll()">⬇ 下載所有訂單（CSV）</button>
+
+<div id="result" class="cute-box"></div>
+
+<script>
+// 🔗 替換成你的 Google Apps Script URL
+const GAS_URL = "https://script.google.com/macros/s/AKfycbyQVhYOI_ZYsFFZj6P84-M3Dv4yRJw3CFUbj9JLPAxKQL34lQKvCCp2Pb0pfKQn05M0YA/exec";
+
+// 菜單資料
+const menu = {
+    "臭豆腐攤": [
+        { name: "脆皮米腸", price: 20 },
+        { name: "脆皮百頁豆腐", price: 20 },
+        { name: "脆皮米血糕", price: 20 },
+        { name: "脆皮花枝丸", price: 20 },
+        { name: "甜不辣", price: 30 },
+        { name: "脆皮魚蛋", price: 30 },
+        { name: "乳香銀絲捲", price: 30 },
+        { name: "脆皮雞捲", price: 30 },
+        { name: "脆皮雞塊（無骨）", price: 75 },
+        { name: "脆皮香嫩腿丁", price: 75 },
+        { name: "脆皮雞排", price: 85 }
+    ],
+
+    "50嵐飲料": [
+        { name: "奶茶", price: 40 },
+        { name: "綠奶茶", price: 40 },
+        { name: "珍珠奶茶", price: 50 },
+        { name: "椰果奶茶", price: 50 },
+        { name: "布丁奶茶", price: 55 },
+        { name: "茉莉綠茶", price: 30 },
+        { name: "四季春青茶", price: 30 },
+        { name: "紅茶拿鐵", price: 50 },
+        { name: "葡萄柚綠茶", price: 55 }
+    ]
+};
+
+// 動態產生菜單
+const container = document.getElementById("menuContainer");
+
+for (let category in menu) {
+    const box = document.createElement("div");
+    box.className = "cute-box";
+
+    let title = document.createElement("div");
+    title.className = "category-title";
+    title.innerText = category;
+    box.appendChild(title);
+
+    menu[category].forEach((item, index) => {
+        const id = `${category}-${index}`;
+
+        const div = document.createElement("div");
+        div.innerHTML = `
+            <label>
+                <input type="checkbox" id="${id}" value="${item.price}"
+                       data-name="${item.name}" data-category="${category}">
+                ${item.name} - $${item.price}
+            </label>
+        `;
+
+        // 飲料才有甜度/冰塊
+        if (category === "50嵐飲料") {
+            const opt = document.createElement("div");
+            opt.className = "drink-options";
+            opt.id = `${id}-options`;
+
+            opt.innerHTML = `
+                <strong>甜度：</strong>
+                <select class="sugar">
+                    <option>無糖</option>
+                    <option>微糖</option>
+                    <option>半糖</option>
+                    <option>少糖</option>
+                    <option>全糖</option>
+                </select>
+                <br>
+                <strong>冰塊：</strong>
+                <select class="ice">
+                    <option>去冰</option>
+                    <option>微冰</option>
+                    <option>少冰</option>
+                    <option>正常冰</option>
+                </select>
+            `;
+
+            div.appendChild(opt);
+
+            div.querySelector("input").addEventListener("change", function () {
+                opt.style.display = this.checked ? "block" : "none";
+            });
+        }
+
+        box.appendChild(div);
+    });
+
+    container.appendChild(box);
+}
+
+// 送出訂單
+async function checkout() {
+    const name = document.getElementById("customerName").value.trim();
+    if (!name) return alert("請輸入名字！");
+
+    const checkedItems = document.querySelectorAll("input[type='checkbox']:checked");
+
+    if (checkedItems.length === 0) return alert("你還沒有點餐！");
+
+    let items = [];
+    let total = 0;
+
+    checkedItems.forEach(i => {
+        let item = {
+            name: i.dataset.name,
+            price: Number(i.value)
+        };
+
+        if (i.dataset.category === "50嵐飲料") {
+            const opt = document.getElementById(i.id + "-options");
+            item.sugar = opt.querySelector(".sugar").value;
+            item.ice = opt.querySelector(".ice").value;
+        }
+
+        total += item.price;
+        items.push(item);
+    });
+
+    // 傳送到 Google Sheet
+    const payload = { name, items, total };
+
+    let res = await fetch(GAS_URL, {
+        method: "POST",
+        body: JSON.stringify(payload),
+        headers: { "Content-Type": "application/json" }
+    });
+
+    let json = await res.json();
+    if (json.status === "success") {
+        document.getElementById("result").innerText =
+            `送出成功！\n姓名：${name}\n總金額：${total} 元`;
+    }
+}
+
+// 下載所有訂單 (CSV)
+async function downloadAll() {
+    let res = await fetch(GAS_URL);
+    let data = await res.json();
+
+    if (!data.length) {
+        alert("目前沒有訂單資料！");
+        return;
+    }
+
+    // 產生 CSV
+    const headers = Object.keys(data[0]).join(",");
+    const rows = data.map(row =>
+        Object.values(row).map(v => `"${v}"`).join(",")
+    );
+
+    const csv = [headers, ...rows].join("\n");
+
+    // 下載 CSV
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "orders.csv";
+    a.click();
+
+    URL.revokeObjectURL(url);
+}
+</script>
+
+</body>
+</html>
